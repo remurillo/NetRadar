@@ -1,0 +1,122 @@
+name: CI & Linux Compatibility
+
+on:
+  schedule:
+    # Cada lunes a las 06:30 UTC verifica tests Flutter y compatibilidad del paquete .deb en Ubuntu y Debian
+    - cron: '30 6 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  flutter-tests:
+    name: Flutter Analyze & Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Check shell script syntax
+        run: |
+          bash -n linux/build_deb.sh
+          bash -n linux/install_desktop.sh
+          bash -n scripts/test-linux-pkg.sh
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Analyze & test NetRadar
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+
+  build-linux-package:
+    name: Build Linux .deb
+    needs: flutter-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Linux Flutter build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang cmake ninja-build pkg-config \
+            libgtk-3-dev libayatana-appindicator3-dev liblzma-dev
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build release .deb package
+        run: |
+          flutter pub get
+          flutter build linux --release
+          chmod +x linux/build_deb.sh
+          ./linux/build_deb.sh
+          ls -lh dist/netradar_*.deb
+
+      - name: Upload Linux .deb package for distro matrix
+        uses: actions/upload-artifact@v4
+        with:
+          name: netradar-linux-deb
+          path: dist/netradar_*.deb
+          if-no-files-found: error
+          retention-days: 1
+
+  linux-distro-matrix:
+    name: Install Check (${{ matrix.label }})
+    needs: build-linux-package
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.canary }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Debian 12 (Bookworm)
+            image: debian:12
+            canary: false
+          - label: Debian 13 (Trixie)
+            image: debian:13
+            canary: false
+          - label: Ubuntu 24.04 LTS (Noble)
+            image: ubuntu:24.04
+            canary: false
+          - label: Ubuntu 26.04 LTS (Resolute)
+            image: ubuntu:26.04
+            canary: false
+          - label: Debian Testing (Canary)
+            image: debian:testing
+            canary: true
+
+    container:
+      image: ${{ matrix.image }}
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Download built .deb package
+        uses: actions/download-artifact@v4
+        with:
+          name: netradar-linux-deb
+          path: /tmp/netradar-pkgs
+
+      - name: Verify .deb installation and runtime libraries
+        env:
+          DISTRO_LABEL: ${{ matrix.label }}
+        run: |
+          PKG="$(find /tmp/netradar-pkgs -maxdepth 2 -name 'netradar_*.deb' | head -n 1)"
+          test -n "${PKG}"
+          bash ./scripts/test-linux-pkg.sh "${PKG}"

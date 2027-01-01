@@ -33,6 +33,7 @@ mkdir -p \
   "$STAGE_DIR/opt/netradar" \
   "$STAGE_DIR/usr/bin" \
   "$STAGE_DIR/usr/share/applications" \
+  "$STAGE_DIR/usr/share/doc/netradar" \
   "$STAGE_DIR/usr/share/icons/hicolor/256x256/apps" \
   "$STAGE_DIR/usr/share/icons/hicolor/512x512/apps" \
   "$DIST_DIR"
@@ -52,6 +53,14 @@ if [ -f "$PROJECT_DIR/assets/icon/net_radar_icon.png" ]; then
      "$STAGE_DIR/usr/share/icons/hicolor/512x512/apps/com.netradar.net_radar.png"
 fi
 
+# Documentation and GPLv3 license
+for doc in LICENSE README.md; do
+  if [ -f "$PROJECT_DIR/$doc" ]; then
+    cp "$PROJECT_DIR/$doc" "$STAGE_DIR/usr/share/doc/netradar/$doc"
+    chmod 644 "$STAGE_DIR/usr/share/doc/netradar/$doc"
+  fi
+done
+
 # System .desktop entry
 cat > "$STAGE_DIR/usr/share/applications/com.netradar.net_radar.desktop" <<'EOF'
 [Desktop Entry]
@@ -63,7 +72,7 @@ Comment=Radar interactivo de dispositivos en red local con alertas Telegram/SMTP
 Exec=/opt/netradar/net_radar
 Icon=com.netradar.net_radar
 Terminal=false
-Categories=Network;System;Monitor;Security;
+Categories=Network;Monitor;Security;
 StartupWMClass=com.netradar.net_radar
 Keywords=wifi;network;radar;lan;monitor;security;ssh;
 EOF
