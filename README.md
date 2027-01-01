@@ -1,6 +1,13 @@
 # NetRadar
 
-Aplicación de escritorio para **Ubuntu / Linux** desarrollada en **Flutter** para monitorizar dispositivos conectados a tu red local (Wi-Fi y Ethernet) con un **radar interactivo en tiempo real**, detección de intrusos, alertas multi-canal y control remoto SSH de equipos Linux.
+<p>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GNU%20GPLv3-10b981.svg" alt="Licencia: GNU GPLv3" /></a>
+  <a href="https://cucusoftware.com/netradar/"><img src="https://img.shields.io/badge/Web-cucusoftware.com%2Fnetradar-38bdf8.svg" alt="Web oficial" /></a>
+  <img src="https://img.shields.io/badge/Linux-Ubuntu%20%7C%20Debian%20%7C%20Fedora%20(.deb%20%7C%20.rpm)-02569B.svg" alt="Linux: Ubuntu, Debian y Fedora" />
+  <a href="https://github.com/remurillo/NetRadar/actions/workflows/ci-compatibility.yml"><img src="https://github.com/remurillo/NetRadar/actions/workflows/ci-compatibility.yml/badge.svg" alt="CI &amp; Linux Compatibility" /></a>
+</p>
+
+Aplicación de escritorio Open Source (GNU GPLv3) para **Ubuntu, Debian y Fedora** desarrollada en **Flutter** por [Cucu Software](https://cucusoftware.com/) para monitorizar dispositivos conectados a tu red local (Wi-Fi y Ethernet) con un **radar interactivo en tiempo real**, detección de intrusos, alertas multi-canal y control remoto SSH de equipos Linux.
 
 ![NetRadar — Pantalla principal del radar](docs/screenshots/main_radar.png)
 
@@ -39,13 +46,35 @@ Aplicación de escritorio para **Ubuntu / Linux** desarrollada en **Flutter** pa
 
 ---
 
-## Instalación desde paquete `.deb` (Ubuntu / Debian)
+## Compatibilidad Linux verificada automáticamente (CI)
+
+Cada publicación y cada semana se verifica automáticamente la instalación y resolución de librerías (`ldd`, `.desktop` e iconos) en contenedores limpios:
+
+| Distribución | Formato | Arquitectura | Estado CI |
+|---|---|---|---|
+| **Ubuntu 24.04 LTS / 26.04 LTS** *(y derivadas: Mint, Pop!_OS…)* | `.deb` | `amd64` | Verificada |
+| **Debian 12 (Bookworm) / Debian 13 (Trixie)** | `.deb` | `amd64` | Verificada |
+| **Fedora 41 / Fedora 42** *(y derivadas RPM)* | `.rpm` | `x86_64` | Verificada |
+
+## Instalación rápida (Ubuntu, Debian y Fedora)
+
+El instalador oficial detecta automáticamente si tu sistema usa `apt` (`.deb`) o `dnf` (`.rpm`) y verifica la suma SHA-256:
 
 ```bash
-sudo apt install ./dist/netradar_1.0.0_amd64.deb
+curl -fsSL https://cucusoftware.com/netradar/install.sh | sudo bash
 ```
 
-Una vez instalado, puedes abrir **NetRadar** desde el menú de aplicaciones de Ubuntu o ejecutando `netradar` en la terminal.
+### Instalación manual desde paquete `.deb` o `.rpm`
+
+```bash
+# Ubuntu / Debian
+sudo apt install ./dist/netradar_1.0.0_amd64.deb
+
+# Fedora / RHEL
+sudo dnf install ./dist/netradar-1.0.0-1.x86_64.rpm
+```
+
+Una vez instalado, puedes abrir **NetRadar** desde el menú de aplicaciones o ejecutando `netradar` en la terminal.
 
 ## Compilar desde código fuente
 
@@ -64,14 +93,15 @@ flutter pub get
 flutter run -d linux
 ```
 
-### Compilar release y generar paquete `.deb`
+### Compilar release y generar paquetes `.deb` y `.rpm`
 
 ```bash
 flutter build linux --release
 ./linux/build_deb.sh
+./linux/build_rpm.sh
 ```
 
-El paquete generado quedará en `dist/netradar_<version>_amd64.deb`.
+Los paquetes generados quedarán en `dist/netradar_<version>_amd64.deb` y `dist/netradar-<version>-1.x86_64.rpm`.
 
 ### *(Opcional)* Permisos sin contraseña en equipos remotos SSH
 
